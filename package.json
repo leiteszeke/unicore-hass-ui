@@ -1,0 +1,32 @@
+{
+  "author": "",
+  "dependencies": {
+    "lit": "^3.1.0",
+    "tslib": "^2.6.2"
+  },
+  "description": "Compact climate card for Home Assistant with temperature and humidity sparklines",
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^15.2.3",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@rollup/plugin-typescript": "^11.1.6",
+    "rollup": "^4.9.0",
+    "typescript": "^5.3.3"
+  },
+  "keywords": [
+    "home-assistant",
+    "lovelace",
+    "custom-card",
+    "temperature",
+    "humidity"
+  ],
+  "license": "MIT",
+  "main": "dist/climate-compact-card.js",
+  "name": "@unicore/home-assistant-ui",
+  "scripts": {
+    "build": "rollup -c",
+    "lint": "eslint src --ext .ts",
+    "watch": "rollup -c --watch"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
