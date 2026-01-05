@@ -1,5 +1,5 @@
 {
-  "name": "Climate Compact Card",
+  "name": "Temperature Humidity Card",
   "render_readme": true,
-  "filename": "climate-compact-card.js"
+  "filename": "temperature-humidity-card.js"
 }

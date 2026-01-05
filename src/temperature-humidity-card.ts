@@ -47,6 +47,7 @@ interface CardConfig {
   show_graph?: boolean;
   temperature_unit?: string;
   humidity_unit?: string;
+  is_plugged?: boolean;
 }
 
 interface DataSeries {
@@ -129,20 +130,25 @@ class SparklineGraph extends LitElement {
     if (points.length < 2) return nothing;
 
     const smoothPath = this.getSmoothPath(points);
-    const gradientId = `gradient-${index}-${Math.random().toString(36).slice(2, 11)}`;
+    const gradientId = `gradient-${index}-${Math.random()
+      .toString(36)
+      .slice(2, 11)}`;
     const areaPath = this.getAreaPath(points);
 
     return html`
       <defs>
         <linearGradient id="${gradientId}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" style="stop-color:${seriesData.color};stop-opacity:0.25" />
-          <stop offset="100%" style="stop-color:${seriesData.color};stop-opacity:0.02" />
+          <stop
+            offset="0%"
+            style="stop-color:${seriesData.color};stop-opacity:0.25"
+          />
+          <stop
+            offset="100%"
+            style="stop-color:${seriesData.color};stop-opacity:0.02"
+          />
         </linearGradient>
       </defs>
-      <path
-        d="${areaPath}"
-        fill="url(#${gradientId})"
-      />
+      <path d="${areaPath}" fill="url(#${gradientId})" />
       <path
         d="${smoothPath}"
         fill="none"
@@ -159,7 +165,7 @@ class SparklineGraph extends LitElement {
       return html`<svg viewBox="0 0 ${this.width} ${this.height}"></svg>`;
     }
 
-    const validSeries = this.series.filter(s => s.data && s.data.length >= 2);
+    const validSeries = this.series.filter((s) => s.data && s.data.length >= 2);
     if (validSeries.length === 0) {
       return html`<svg viewBox="0 0 ${this.width} ${this.height}"></svg>`;
     }
@@ -176,13 +182,20 @@ class SparklineGraph extends LitElement {
 }
 
 // Main card component
-@customElement("climate-compact-card")
+@customElement("temperature-humidity-card")
 class ClimateCompactCard extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
   @state() private config!: CardConfig;
   @state() private temperatureHistory: { value: number; time: Date }[] = [];
   @state() private humidityHistory: { value: number; time: Date }[] = [];
-  @state() private tooltip = { visible: false, x: 0, y: 0, value: "", label: "", time: "" };
+  @state() private tooltip = {
+    visible: false,
+    x: 0,
+    y: 0,
+    value: "",
+    label: "",
+    time: "",
+  };
   private historyFetched = false;
 
   static readonly styles = css`
@@ -241,6 +254,16 @@ class ClimateCompactCard extends LitElement {
 
     .battery.high {
       color: #4caf50;
+    }
+
+    .plugged {
+      display: flex;
+      align-items: center;
+      color: #4caf50;
+    }
+
+    .plugged ha-icon {
+      --mdc-icon-size: 18px;
     }
 
     .light-btn {
@@ -387,12 +410,12 @@ class ClimateCompactCard extends LitElement {
   }
 
   static getConfigElement(): HTMLElement {
-    return document.createElement("climate-compact-card-editor");
+    return document.createElement("temperature-humidity-card-editor");
   }
 
   static getStubConfig(): CardConfig {
     return {
-      type: "custom:climate-compact-card",
+      type: "custom:temperature-humidity-card",
       name: "Climate",
       temperature_entity: "",
       humidity_entity: "",
@@ -457,10 +480,16 @@ class ClimateCompactCard extends LitElement {
 
       let hasData = false;
 
-      if (this.config.temperature_entity && historyResult[this.config.temperature_entity]) {
+      if (
+        this.config.temperature_entity &&
+        historyResult[this.config.temperature_entity]
+      ) {
         const entries = historyResult[this.config.temperature_entity]
           .filter((entry) => entry.s !== "unavailable" && entry.s !== "unknown")
-          .map((entry) => ({ value: Number.parseFloat(entry.s), time: new Date(entry.lu * 1000) }))
+          .map((entry) => ({
+            value: Number.parseFloat(entry.s),
+            time: new Date(entry.lu * 1000),
+          }))
           .filter((e) => !Number.isNaN(e.value));
         if (entries.length > 0) {
           this.temperatureHistory = this.sampleDataWithTime(entries, 12);
@@ -468,10 +497,16 @@ class ClimateCompactCard extends LitElement {
         }
       }
 
-      if (this.config.humidity_entity && historyResult[this.config.humidity_entity]) {
+      if (
+        this.config.humidity_entity &&
+        historyResult[this.config.humidity_entity]
+      ) {
         const entries = historyResult[this.config.humidity_entity]
           .filter((entry) => entry.s !== "unavailable" && entry.s !== "unknown")
-          .map((entry) => ({ value: Number.parseFloat(entry.s), time: new Date(entry.lu * 1000) }))
+          .map((entry) => ({
+            value: Number.parseFloat(entry.s),
+            time: new Date(entry.lu * 1000),
+          }))
           .filter((e) => !Number.isNaN(e.value));
         if (entries.length > 0) {
           this.humidityHistory = this.sampleDataWithTime(entries, 12);
@@ -496,7 +531,10 @@ class ClimateCompactCard extends LitElement {
         period: "hour",
       });
 
-      if (this.config.temperature_entity && result[this.config.temperature_entity]) {
+      if (
+        this.config.temperature_entity &&
+        result[this.config.temperature_entity]
+      ) {
         this.temperatureHistory = this.processStatisticsWithTime(
           result[this.config.temperature_entity]
         );
@@ -511,7 +549,9 @@ class ClimateCompactCard extends LitElement {
     }
   }
 
-  private processStatisticsWithTime(entries: StatisticsEntry[]): { value: number; time: Date }[] {
+  private processStatisticsWithTime(
+    entries: StatisticsEntry[]
+  ): { value: number; time: Date }[] {
     const data = entries
       .filter((entry) => (entry.mean ?? entry.state) !== null)
       .map((entry) => ({
@@ -523,7 +563,10 @@ class ClimateCompactCard extends LitElement {
     return this.sampleDataWithTime(data, 12);
   }
 
-  private sampleDataWithTime(data: { value: number; time: Date }[], targetPoints: number): { value: number; time: Date }[] {
+  private sampleDataWithTime(
+    data: { value: number; time: Date }[],
+    targetPoints: number
+  ): { value: number; time: Date }[] {
     if (data.length <= targetPoints) return data;
 
     const result: { value: number; time: Date }[] = [];
@@ -568,10 +611,17 @@ class ClimateCompactCard extends LitElement {
     return (entity?.attributes?.friendly_name as string) || "Climate";
   }
 
-  private getSparklineData(data: { value: number; time: Date }[], width: number, height: number): { path: string; points: { x: number; y: number; value: number; time: Date }[] } {
+  private getSparklineData(
+    data: { value: number; time: Date }[],
+    width: number,
+    height: number
+  ): {
+    path: string;
+    points: { x: number; y: number; value: number; time: Date }[];
+  } {
     if (data.length < 2) return { path: "", points: [] };
 
-    const values = data.map(d => d.value);
+    const values = data.map((d) => d.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
     const range = max - min || 1;
@@ -585,21 +635,42 @@ class ClimateCompactCard extends LitElement {
       return { x, y, value: d.value, time: d.time };
     });
 
-    const pathStr = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const pathStr = points
+      .map(
+        (p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)},${p.y.toFixed(1)}`
+      )
+      .join(" ");
 
     return { path: pathStr, points };
   }
 
   private formatTime(date: Date): string {
-    return date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleTimeString("es-ES", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   }
 
-  private showTooltip(e: MouseEvent, value: number, label: string, time: Date): void {
-    const rect = (e.currentTarget as Element).closest("svg")?.getBoundingClientRect();
+  private showTooltip(
+    e: MouseEvent,
+    value: number,
+    label: string,
+    time: Date
+  ): void {
+    const rect = (e.currentTarget as Element)
+      .closest("svg")
+      ?.getBoundingClientRect();
     if (!rect) return;
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top - 30;
-    this.tooltip = { visible: true, x, y, value: value.toFixed(1), label, time: this.formatTime(time) };
+    this.tooltip = {
+      visible: true,
+      x,
+      y,
+      value: value.toFixed(1),
+      label,
+      time: this.formatTime(time),
+    };
   }
 
   private hideTooltip(): void {
@@ -637,8 +708,12 @@ class ClimateCompactCard extends LitElement {
 
     if (!hasTemp && !hasHumid) return nothing;
 
-    const tempData = hasTemp ? this.getSparklineData(this.temperatureHistory, width, height) : { path: "", points: [] };
-    const humidData = hasHumid ? this.getSparklineData(this.humidityHistory, width, height) : { path: "", points: [] };
+    const tempData = hasTemp
+      ? this.getSparklineData(this.temperatureHistory, width, height)
+      : { path: "", points: [] };
+    const humidData = hasHumid
+      ? this.getSparklineData(this.humidityHistory, width, height)
+      : { path: "", points: [] };
 
     return html`
       <div class="graph-container">
@@ -657,7 +732,8 @@ class ClimateCompactCard extends LitElement {
               <stop offset="100%" stop-color="#2196f3" stop-opacity="0.05" />
             </linearGradient>
           </defs>
-          ${hasTemp ? svg`
+          ${hasTemp
+            ? svg`
             <path
               d="${tempData.path} L 196,${height} L 4,${height} Z"
               fill="url(#temp-grad)"
@@ -670,18 +746,23 @@ class ClimateCompactCard extends LitElement {
               stroke-linecap="round"
               stroke-linejoin="round"
             />
-            ${tempData.points.map(p => svg`
+            ${tempData.points.map(
+              (p) => svg`
               <circle
                 cx="${p.x}"
                 cy="${p.y}"
                 r="3"
                 fill="#ff9800"
-                @mouseenter=${(e: MouseEvent) => this.showTooltip(e, p.value, "°C", p.time)}
+                @mouseenter=${(e: MouseEvent) =>
+                  this.showTooltip(e, p.value, "°C", p.time)}
                 @mouseleave=${() => this.hideTooltip()}
               />
-            `)}
-          ` : nothing}
-          ${hasHumid ? svg`
+            `
+            )}
+          `
+            : nothing}
+          ${hasHumid
+            ? svg`
             <path
               d="${humidData.path} L 196,${height} L 4,${height} Z"
               fill="url(#humid-grad)"
@@ -694,19 +775,26 @@ class ClimateCompactCard extends LitElement {
               stroke-linecap="round"
               stroke-linejoin="round"
             />
-            ${humidData.points.map(p => svg`
+            ${humidData.points.map(
+              (p) => svg`
               <circle
                 cx="${p.x}"
                 cy="${p.y}"
                 r="3"
                 fill="#2196f3"
-                @mouseenter=${(e: MouseEvent) => this.showTooltip(e, p.value, "%", p.time)}
+                @mouseenter=${(e: MouseEvent) =>
+                  this.showTooltip(e, p.value, "%", p.time)}
                 @mouseleave=${() => this.hideTooltip()}
               />
-            `)}
-          ` : nothing}
+            `
+            )}
+          `
+            : nothing}
         </svg>
-        <div class="tooltip ${this.tooltip.visible ? "visible" : ""}" style="left:${this.tooltip.x}px;top:${this.tooltip.y}px;">
+        <div
+          class="tooltip ${this.tooltip.visible ? "visible" : ""}"
+          style="left:${this.tooltip.x}px;top:${this.tooltip.y}px;"
+        >
           ${this.tooltip.time} - ${this.tooltip.value}${this.tooltip.label}
         </div>
       </div>
@@ -720,9 +808,13 @@ class ClimateCompactCard extends LitElement {
 
     const tempValue = this.getEntityState(this.config.temperature_entity);
     const humidValue = this.getEntityState(this.config.humidity_entity);
-    const batteryValue = this.config.battery_entity ? this.getEntityState(this.config.battery_entity) : null;
+    const batteryValue = this.config.battery_entity
+      ? this.getEntityState(this.config.battery_entity)
+      : null;
     const batteryLevel = batteryValue ? Number.parseFloat(batteryValue) : null;
-    const lightState = this.config.light_entity ? this.getEntityState(this.config.light_entity) : null;
+    const lightState = this.config.light_entity
+      ? this.getEntityState(this.config.light_entity)
+      : null;
     const isLightOn = lightState === "on";
 
     return html`
@@ -731,20 +823,41 @@ class ClimateCompactCard extends LitElement {
           ? html`
               <div class="header">
                 ${this.config.icon
-                  ? html`<ha-icon class="header-icon" icon="${this.config.icon}"></ha-icon>`
+                  ? html`<ha-icon
+                      class="header-icon"
+                      icon="${this.config.icon}"
+                    ></ha-icon>`
                   : nothing}
                 <span class="name">${this.getName()}</span>
                 <div class="status-icons">
                   ${this.config.light_entity
-                    ? html`<button class="light-btn ${isLightOn ? "on" : ""}" @click=${() => this.toggleLight()} title="${isLightOn ? "Apagar luz" : "Encender luz"}">
-                        <ha-icon icon="${isLightOn ? "mdi:lightbulb" : "mdi:lightbulb-outline"}"></ha-icon>
+                    ? html`<button
+                        class="light-btn ${isLightOn ? "on" : ""}"
+                        @click=${() => this.toggleLight()}
+                        title="${isLightOn ? "Apagar luz" : "Encender luz"}"
+                      >
+                        <ha-icon
+                          icon="${isLightOn
+                            ? "mdi:lightbulb"
+                            : "mdi:lightbulb-outline"}"
+                        ></ha-icon>
                       </button>`
                     : nothing}
                   ${batteryLevel !== null && !Number.isNaN(batteryLevel)
                     ? html`
-                        <div class="battery ${this.getBatteryClass(batteryLevel)}">
-                          <ha-icon icon="${this.getBatteryIcon(batteryLevel)}"></ha-icon>
+                        <div
+                          class="battery ${this.getBatteryClass(batteryLevel)}"
+                        >
+                          <ha-icon
+                            icon="${this.getBatteryIcon(batteryLevel)}"
+                          ></ha-icon>
                           <span>${Math.round(batteryLevel)}%</span>
+                        </div>
+                      `
+                    : this.config.is_plugged
+                    ? html`
+                        <div class="plugged" title="Conectado a la corriente">
+                          <ha-icon icon="mdi:power-plug"></ha-icon>
                         </div>
                       `
                     : nothing}
@@ -755,7 +868,11 @@ class ClimateCompactCard extends LitElement {
         <div class="metrics">
           ${this.config.temperature_entity
             ? html`
-                <div class="metric temperature ${this.isUnavailable(tempValue) ? "unavailable" : ""}">
+                <div
+                  class="metric temperature ${this.isUnavailable(tempValue)
+                    ? "unavailable"
+                    : ""}"
+                >
                   <ha-icon class="metric-icon" icon="mdi:thermometer"></ha-icon>
                   <span class="value">${this.formatValue(tempValue)}</span>
                   <span class="unit">${this.config.temperature_unit}</span>
@@ -764,8 +881,15 @@ class ClimateCompactCard extends LitElement {
             : nothing}
           ${this.config.humidity_entity
             ? html`
-                <div class="metric humidity ${this.isUnavailable(humidValue) ? "unavailable" : ""}">
-                  <ha-icon class="metric-icon" icon="mdi:water-percent"></ha-icon>
+                <div
+                  class="metric humidity ${this.isUnavailable(humidValue)
+                    ? "unavailable"
+                    : ""}"
+                >
+                  <ha-icon
+                    class="metric-icon"
+                    icon="mdi:water-percent"
+                  ></ha-icon>
                   <span class="value">${this.formatValue(humidValue)}</span>
                   <span class="unit">${this.config.humidity_unit}</span>
                 </div>
@@ -783,7 +907,7 @@ class ClimateCompactCard extends LitElement {
 }
 
 // Editor component for visual configuration
-@customElement("climate-compact-card-editor")
+@customElement("temperature-humidity-card-editor")
 class ClimateCompactCardEditor extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
   @state() private config!: CardConfig;
@@ -923,6 +1047,18 @@ class ClimateCompactCardEditor extends LitElement {
             ></ha-switch>
             <label>Show Graph</label>
           </div>
+
+          <div class="switch-row">
+            <ha-switch
+              .checked=${this.config.is_plugged === true}
+              @change=${(e: Event) =>
+                this.updateConfig(
+                  "is_plugged",
+                  (e.target as HTMLInputElement).checked
+                )}
+            ></ha-switch>
+            <label>Plugged In (no battery)</label>
+          </div>
         </div>
       </div>
     `;
@@ -943,8 +1079,8 @@ declare global {
 
 globalThis.window.customCards = globalThis.window.customCards || [];
 globalThis.window.customCards.push({
-  type: "climate-compact-card",
-  name: "Unicore UI - Climate Compact Card",
+  type: "temperature-humidity-card",
+  name: "Unicore UI - Temperature Humidity Card",
   description:
     "A compact card showing temperature and humidity with mini sparkline graphs",
   preview: true,

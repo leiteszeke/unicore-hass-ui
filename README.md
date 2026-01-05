@@ -1,4 +1,4 @@
-# Climate Compact Card
+# Temperature Humidity Card
 
 Custom card compacta para Home Assistant que muestra temperatura y humedad con mini gráficos sparkline interactivos.
 
@@ -24,7 +24,7 @@ Custom card compacta para Home Assistant que muestra temperatura y humedad con m
 
 1. Asegúrate de tener [HACS](https://hacs.xyz) instalado
 2. Añade este repositorio como repositorio personalizado en HACS
-3. Busca "Climate Compact Card" e instala
+3. Busca "Temperature Humidity Card" e instala
 
 ### Opción 2: Manual
 
@@ -35,14 +35,14 @@ Custom card compacta para Home Assistant que muestra temperatura y humedad con m
    npm run build
    ```
 
-1. Copia `dist/climate-compact-card.js` a tu carpeta `www/` de Home Assistant
+1. Copia `dist/temperature-humidity-card.js` a tu carpeta `www/` de Home Assistant
 
 1. Añade el recurso en tu `configuration.yaml`:
 
    ```yaml
    lovelace:
      resources:
-       - url: /local/climate-compact-card.js
+       - url: /local/temperature-humidity-card.js
          type: module
    ```
 
@@ -56,11 +56,11 @@ Custom card compacta para Home Assistant que muestra temperatura y humedad con m
 
 Este paquete incluye 3 componentes web custom:
 
-| Componente                                            | Elemento HTML                   | Descripción                    |
-| ----------------------------------------------------- | ------------------------------- | ------------------------------ |
-| [ClimateCompactCard](#climatecompactcard)             | `<climate-compact-card>`        | Card principal para Lovelace   |
-| [ClimateCompactCardEditor](#climatecompactcardeditor) | `<climate-compact-card-editor>` | Editor visual de configuración |
-| [SparklineGraph](#sparklinegraph)                     | `<sparkline-graph>`             | Gráfico sparkline reutilizable |
+| Componente                                            | Elemento HTML                        | Descripción                    |
+| ----------------------------------------------------- | ------------------------------------ | ------------------------------ |
+| [ClimateCompactCard](#climatecompactcard)             | `<temperature-humidity-card>`        | Card principal para Lovelace   |
+| [ClimateCompactCardEditor](#climatecompactcardeditor) | `<temperature-humidity-card-editor>` | Editor visual de configuración |
+| [SparklineGraph](#sparklinegraph)                     | `<sparkline-graph>`                  | Gráfico sparkline reutilizable |
 
 ---
 
@@ -71,7 +71,7 @@ Card principal que muestra temperatura, humedad, batería y control de luz con g
 ### Uso básico
 
 ```yaml
-type: custom:climate-compact-card
+type: custom:temperature-humidity-card
 temperature_entity: sensor.dormitorio_temperature
 humidity_entity: sensor.dormitorio_humidity
 ```
@@ -79,7 +79,7 @@ humidity_entity: sensor.dormitorio_humidity
 ### Configuración completa
 
 ```yaml
-type: custom:climate-compact-card
+type: custom:temperature-humidity-card
 name: Dormitorio Principal
 icon: mdi:bed
 temperature_entity: sensor.dormitorio_temperature
@@ -97,7 +97,7 @@ humidity_unit: "%"
 
 | Opción               | Tipo    | Requerido | Por defecto | Descripción                                                                              |
 | -------------------- | ------- | --------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `type`               | string  | Sí        | -           | Siempre `custom:climate-compact-card`                                                    |
+| `type`               | string  | Sí        | -           | Siempre `custom:temperature-humidity-card`                                               |
 | `name`               | string  | No        | Auto        | Nombre a mostrar. Si no se especifica, se auto-detecta del `friendly_name` de la entidad |
 | `icon`               | string  | No        | -           | Icono MDI para el header (ej: `mdi:bed`, `mdi:sofa`)                                     |
 | `temperature_entity` | string  | Sí\*      | -           | Entity ID del sensor de temperatura                                                      |
@@ -151,7 +151,7 @@ La card obtiene datos históricos automáticamente usando:
 #### Sensor básico de habitación
 
 ```yaml
-type: custom:climate-compact-card
+type: custom:temperature-humidity-card
 name: Sala de estar
 temperature_entity: sensor.sala_temperature
 humidity_entity: sensor.sala_humidity
@@ -160,7 +160,7 @@ humidity_entity: sensor.sala_humidity
 #### Sensor Zigbee con batería
 
 ```yaml
-type: custom:climate-compact-card
+type: custom:temperature-humidity-card
 name: Dormitorio
 icon: mdi:bed
 temperature_entity: sensor.aqara_dormitorio_temperature
@@ -172,7 +172,7 @@ hours_to_show: 48
 #### Habitación completa con luz
 
 ```yaml
-type: custom:climate-compact-card
+type: custom:temperature-humidity-card
 name: Oficina
 icon: mdi:desk
 temperature_entity: sensor.oficina_temperature
@@ -187,7 +187,7 @@ show_graph: true
 #### Solo temperatura (sin humedad)
 
 ```yaml
-type: custom:climate-compact-card
+type: custom:temperature-humidity-card
 name: Exterior
 icon: mdi:tree
 temperature_entity: sensor.exterior_temperature
@@ -215,7 +215,7 @@ Editor visual que se muestra al hacer click en "Editar" en una tarjeta. Permite 
 ### Uso programático
 
 ```javascript
-const editor = document.createElement("climate-compact-card-editor");
+const editor = document.createElement("temperature-humidity-card-editor");
 editor.hass = hass; // Objeto Home Assistant
 editor.setConfig({
   temperature_entity: "sensor.temp",
@@ -321,7 +321,7 @@ document.body.appendChild(sparkline);
 ### Usando card-mod
 
 ```yaml
-type: custom:climate-compact-card
+type: custom:temperature-humidity-card
 temperature_entity: sensor.temp
 humidity_entity: sensor.humid
 card_mod:
@@ -378,8 +378,8 @@ mi_tema:
 // La card es detectada automáticamente
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "climate-compact-card",
-  name: "Unicore UI - Climate Compact Card",
+  type: "temperature-humidity-card",
+  name: "Unicore UI - Temperature Humidity Card",
   description:
     "A compact card showing temperature and humidity with mini sparkline graphs",
   preview: true,
@@ -412,10 +412,10 @@ npm run watch
 
 ```text
 ├── src/
-│   └── climate-compact-card.ts    # Código fuente
+│   └── temperature-humidity-card.ts    # Código fuente
 ├── dist/
-│   ├── climate-compact-card.js    # Bundle compilado
-│   ├── climate-compact-card.d.ts  # Tipos TypeScript
+│   ├── temperature-humidity-card.js    # Bundle compilado
+│   ├── temperature-humidity-card.d.ts  # Tipos TypeScript
 │   └── *.map                      # Source maps
 ├── package.json
 ├── tsconfig.json
